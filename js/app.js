@@ -144,9 +144,11 @@
   $('arrange-open').addEventListener('click', () => { $('settings').close(); if (tab !== 'record') { location.hash = 'input'; showTab('record'); } if (arrange.start()) scrollTo(0, 0); });
 
   // ---- 描画 ----
+  // 端末に保存するページで、まだ記録がない人にだけ出す
+  const renderWelcome = () => { $('welcome').hidden = store.cloud || !ready || data.entries.length > 0; };
   function render() {
     hideTip();
-    $('welcome').hidden = store.cloud || !ready || data.entries.length > 0;
+    renderWelcome();
     if ($('sheet').open) renderSheet();
     if (tab === 'calendar') { renderCalendar(); return; }
     if (arrange.isActive()) return; // 並べ替え中は描き直さない(終わったときにまとめて描く)
@@ -644,4 +646,5 @@
   }
   showTab(tabFromHash());
   store.start();
+  renderWelcome(); // 記録が空だと読み込み後に描き直されないので、ここで出す
 })();
