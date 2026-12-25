@@ -2,7 +2,7 @@
   const { CATEGORIES, byId, ICONS, isIncome } = KKategori;
   const { parse, normalize, toISO, fromISO } = KParser;
   const { sanitize, newId, createStore } = KStore;
-  const { korin, getLook, setLook, cleanLook, getSound, setSound, play, meow, meows } = KKorin;
+  const { korin, getLook, setLook, cleanLook, getSound, setSound, getVoice, setVoice, play, meow, meows } = KKorin;
   const { summarize, calendar, compareMonth, monthChoices, yen, sum } = KStats;
   const { letter } = KLetter;
   const receipt = KReceipt;
@@ -544,10 +544,11 @@
   const smsg = (t, bad) => { $('settings-msg').textContent = t; $('settings-msg').className = 'msg' + (bad ? ' error' : ''); };
   $('sound').addEventListener('change', (ev) => {
     if (!setSound(ev.target.value)) { ev.target.value = '0'; smsg('この画面では音の設定を保存できませんでした。', true); return; }
-    $('greet').classList.toggle('can-meow', meows());
+    $('greet').classList.toggle('can-meow', meows()); $('voice-row').hidden = !meows();
     play();
   });
-  $('open-settings').addEventListener('click', () => { $('sound').value = getSound(); $('budget-form').elements.budget.value = data.budget || ''; smsg(''); $('settings').showModal(); });
+  $('voice').addEventListener('change', (ev) => { setVoice(ev.target.value); meow(0, ev.target.value); });
+  $('open-settings').addEventListener('click', () => { $('voice').value = getVoice(); $('voice-row').hidden = !meows(); $('sound').value = getSound(); $('budget-form').elements.budget.value = data.budget || ''; smsg(''); $('settings').showModal(); });
   $('budget-form').addEventListener('submit', (ev) => { ev.preventDefault(); $('settings').close(); data.budget = Number(ev.target.elements.budget.value) || 0; save(); render(); });
   let downloads = null;
   async function download(name, type, text) {

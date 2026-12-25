@@ -157,29 +157,22 @@
   const SOUNDS = ['0', '1', 'meow', 'both'];
   const getSound = () => { try { const v = localStorage.getItem(KEY); return SOUNDS.includes(v) ? v : '0'; } catch { return '0'; } };
   const setSound = (v) => { try { localStorage.setItem(KEY, SOUNDS.includes(v) ? v : '0'); return true; } catch { return false; } };
-  // のどの音(のこぎり波)を、口の開き方をまねた2つのフィルターに通して「にゃーぉ」にする
-  function meowOn(c, t) {
-    const len = 0.62, k = 0.94 + Math.random() * 0.14; // 毎回すこしだけ声の高さを変える
-    const glide = (param, points) => { param.setValueAtTime(points[0][1], t); for (const [at, v] of points.slice(1)) param.linearRampToValueAtTime(v, t + at); };
-    const voice = c.createOscillator(), wobble = c.createOscillator(), depth = c.createGain(), out = c.createGain();
-    voice.type = 'sawtooth';
-    glide(voice.frequency, [[0, 480 * k], [0.14, 720 * k], [0.32, 690 * k], [len, 430 * k]]);
-    wobble.frequency.value = 7; depth.gain.value = 12; wobble.connect(depth).connect(voice.frequency);
-    for (const [points, level] of [[[[0, 420], [0.18, 1150], [0.36, 950], [len, 520]], 1], [[[0, 2500], [0.16, 2100], [0.36, 1500], [len, 950]], 0.6]]) {
-      const f = c.createBiquadFilter(), g = c.createGain();
-      f.type = 'bandpass'; f.Q.value = 5; g.gain.value = level;
-      glide(f.frequency, points);
-      voice.connect(f).connect(g).connect(out);
-    }
-    glide(out.gain, [[0, 0], [0.06, 0.2], [0.16, 0.58], [0.36, 0.48], [len, 0]]);
-    out.connect(c.destination);
-    for (const o of [voice, wobble]) { o.start(t); o.stop(t + len + 0.05); }
-  }
-  function meow(delay = 0) {
+  // 鳴き声は本物のねこの録音(sounds/)。3つとも CC0 で、freesound.org の 436541(Mafon2)、262312(steffcaffrey)、110011(tuberatanka)を短く整えたもの
+  const VOICE_KEY = 'korin.voice', VOICES = ['hello', 'short', 'hungry'];
+  const getVoice = () => { try { const v = localStorage.getItem(VOICE_KEY); return VOICES.includes(v) ? v : VOICES[0]; } catch { return VOICES[0]; } };
+  const setVoice = (v) => { try { localStorage.setItem(VOICE_KEY, VOICES.includes(v) ? v : VOICES[0]); return true; } catch { return false; } };
+  const clips = {};
+  const clip = (name) => (clips[name] ||= fetch(`sounds/meow-${name}.wav`).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); })
+    .then((b) => ctx.decodeAudioData(b)).catch((e) => { delete clips[name]; throw e; }));
+  async function meow(delay = 0, name = getVoice()) {
     try {
       ctx ||= new (window.AudioContext || window.webkitAudioContext)();
       ctx.resume();
-      meowOn(ctx, ctx.currentTime + 0.02 + delay);
+      const at = ctx.currentTime + 0.02 + delay, buffer = await clip(name);
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = buffer; g.gain.value = 0.3;
+      s.connect(g).connect(ctx.destination);
+      s.start(Math.max(at, ctx.currentTime));
     } catch { /* 音が出せない環境では動きだけにする */ }
   }
   const meows = () => ['meow', 'both'].includes(getSound());
@@ -208,5 +201,5 @@
     } catch { /* 音が出せない環境では動きだけにする */ }
   }
 
-  window.KKorin = { korin, getLook, setLook, cleanLook, PRESETS, PARTS, DEFAULT, getSound, setSound, play, meow, meows, meowOn };
+  window.KKorin = { korin, getLook, setLook, cleanLook, PRESETS, PARTS, DEFAULT, getSound, setSound, getVoice, setVoice, play, meow, meows };
 })();
