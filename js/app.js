@@ -2,7 +2,7 @@
   const { CATEGORIES, byId, ICONS, isIncome } = KKategori;
   const { parse, normalize, toISO, fromISO } = KParser;
   const { sanitize, newId, createStore } = KStore;
-  const { korin, soundOn, setSound, chime } = KKorin;
+  const { korin, getLook, setLook, cleanLook, getSound, setSound, play, meow, meows } = KKorin;
   const { summarize, calendar, compareMonth, monthChoices, yen, sum } = KStats;
   const { letter } = KLetter;
   const receipt = KReceipt;
@@ -176,7 +176,7 @@
     recorded = true;
     clearTimeout(cheerTimer);
     cheerTimer = setTimeout(() => { cheering = null; if (tab === 'record') renderGreet(); }, 6000);
-    if (soundOn()) chime();
+    play();
   }
   // 開いたときのあいさつ。[セリフ, ポーズ]
   function greeting(h, n) {
@@ -464,12 +464,12 @@
     box.hidden = !l && calOffset !== 0;
     if (l) {
       const part = (title, list, marks) => (list.length ? [el('section', {}, el('h3', {}, title), el('ul', { class: 'insights' }, ...list.map((i, n) => point(i, marks ? String(n + 1) : undefined))))] : []);
-      box.replaceChildren(el('h2', { tabindex: '-1' }, `こりんの${l.month}月だより`), talkBox(l.talk[0], l.talk[1], 96, l.talk[2]),
+      box.replaceChildren(el('h2', { tabindex: '-1' }, `${getLook().name}の${l.month}月だより`), talkBox(l.talk[0], l.talk[1], 96, l.talk[2]),
         l.few ? el('p', { class: 'sub' }, l.few) : '',
         el('div', { class: 'letter-parts' }, ...part('どんな月だった?', l.facts), ...part('無駄づかいしやすいとき', l.when), ...part(`${l.next}月にやってみること`, l.todo, true)));
     } else if (calOffset === 0) {
       const last = letter(data.entries, -1, today(), data.budget);
-      box.replaceChildren(el('p', { class: 'letter-wait' }, `こりんの${month}月だよりは、${month % 12 + 1}月1日に届きます。`),
+      box.replaceChildren(el('p', { class: 'letter-wait' }, `${getLook().name}の${month}月だよりは、${month % 12 + 1}月1日に届きます。`),
         last ? el('button', { type: 'button', onclick: () => { moveMonth(-1); box.querySelector('h2').focus({ preventScroll: true }); box.scrollIntoView({ block: 'start' }); } }, `${last.month}月だよりを読む`) : '');
     }
   }
@@ -543,10 +543,11 @@
   // ---- 予算とデータ ----
   const smsg = (t, bad) => { $('settings-msg').textContent = t; $('settings-msg').className = 'msg' + (bad ? ' error' : ''); };
   $('sound').addEventListener('change', (ev) => {
-    if (!setSound(ev.target.checked)) { ev.target.checked = false; smsg('この画面では音の設定を保存できませんでした。', true); return; }
-    if (ev.target.checked) chime();
+    if (!setSound(ev.target.value)) { ev.target.value = '0'; smsg('この画面では音の設定を保存できませんでした。', true); return; }
+    $('greet').classList.toggle('can-meow', meows());
+    play();
   });
-  $('open-settings').addEventListener('click', () => { $('sound').checked = soundOn(); $('budget-form').elements.budget.value = data.budget || ''; smsg(''); $('settings').showModal(); });
+  $('open-settings').addEventListener('click', () => { $('sound').value = getSound(); $('budget-form').elements.budget.value = data.budget || ''; smsg(''); $('settings').showModal(); });
   $('budget-form').addEventListener('submit', (ev) => { ev.preventDefault(); $('settings').close(); data.budget = Number(ev.target.elements.budget.value) || 0; save(); render(); });
   let downloads = null;
   async function download(name, type, text) {
@@ -746,6 +747,36 @@
     const limits = await sample?.limits().catch(() => null);
     if (limits?.images) setupPhoto((file) => receipt.readWithClaude(sample, file, today()), 2);
   })();
+
+  // あいさつのねこを押すと鳴く(鳴き声を選んでいるときだけ)
+  $('greet').classList.toggle('can-meow', meows());
+  $('greet').addEventListener('click', (ev) => {
+    if (!meows() || arrange.isActive() || !ev.target.closest('.korin')) return;
+    meow();
+    $('greet').classList.remove('hop'); void $('greet').offsetWidth; $('greet').classList.add('hop');
+  });
+
+  // ---- ねこの着せかえ ----
+  const lf = $('look-form').elements;
+  const wearing = () => cleanLook(Object.fromEntries(['name', ...KKorin.PARTS].map((k) => [k, lf[k].value])));
+  function showLook() {
+    const now = wearing();
+    $('look-view').replaceChildren(korin('normal', 70, 'sit', now), korin('happy', 80, 'wave', now), korin('normal', 70, 'back', now));
+    [...$('look-presets').children].forEach((b, i) => b.setAttribute('aria-pressed', KKorin.PARTS.every((k) => KKorin.PRESETS[i][k] === now[k])));
+  }
+  const wear = (v) => { for (const k of Object.keys(v)) if (lf[k]) lf[k].value = v[k]; showLook(); };
+  $('look-presets').append(...KKorin.PRESETS.map((p) => el('button', { type: 'button', onclick: () => wear(p) }, korin('normal', 48, 'stand', p), p.label)));
+  $('look-form').addEventListener('input', showLook);
+  $('look-open').addEventListener('click', () => { $('settings').close(); wear(getLook()); $('look').showModal(); $('look').scrollTop = 0; $('look-h').focus(); });
+  $('look-reset').addEventListener('click', () => wear(KKorin.DEFAULT));
+  function applyName() { const { name } = getLook(); $('cat-title').textContent = name; BLOCKS.greet = `${name}のあいさつ`; }
+  $('look-form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const kept = setLook(wearing());
+    $('look').close(); applyName(); greetKey = ''; render();
+    if (!kept) message('見た目を変えましたが、この端末に保存できませんでした。開き直すと元に戻ります。', true);
+  });
+  applyName();
 
   // ---- 期間 ----
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; offset = 0; cmpMonth = null; render(); }));

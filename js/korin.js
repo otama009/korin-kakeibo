@@ -2,13 +2,14 @@
 // 表情: normal / happy / worry、ポーズ: stand(立つ) / sit(座る) / side(横向きで歩く) / back(後ろ姿) / sleep(寝る)
 //        / peek(後ろ向きに座ってふり返る) / loaf(香箱座り) / wave(手をふる) / coin(コインを数える)
 (function () {
-  const INK = '#43343a', BODY = '#fbeeda', PATCH = '#eeb985';
+  // @ で始まる色は、描くときに着せかえの色へ置きかえる(paint)
+  const INK = '@ink', BODY = '@body', PATCH = '@patch';
   const oval = (cx, cy, rx, ry, fill) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}"></ellipse>`;
   const shape = (d, fill) => `<path d="${d}" fill="${fill}"></path>`;
   const line = (d, width = 4, color = INK) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"></path>`;
 
   const EYES = {
-    open: [73, 127].map((x) => oval(x, 84, 7.5, 9.5, INK) + oval(x + 2.5, 80.5, 2.8, 3.2, '#fff')).join(''),
+    open: [73, 127].map((x) => oval(x, 84, 7.5, 9.5, INK) + oval(x + 2.5, 80.5, 2.8, 3.2, '@glint')).join(''),
     smile: line('M64 87q9 -12 18 0') + line('M118 87q9 -12 18 0'),
   };
   const FACE = {
@@ -29,10 +30,10 @@
     + line('M30 92l-16 -3M30 102l-15 4M170 92l16 -3M170 102l15 4', 3, '#d9c3a3');
   const TORSO = line('M136 200q34 2 30 -30q-2 -12 8 -14', 13, PATCH) + oval(82, 222, 16, 10, BODY) + oval(118, 222, 16, 10, BODY)
     + shape('M62 160c0-24 14-34 38-34s38 10 38 34v26c0 24-14 36-38 36s-38-12-38-36z', BODY);
-  const COLLAR = shape('M66 133q34 16 68 0l-2 11q-32 14 -64 0z', '#e0787c');
-  const BELL = `<g class="bell">${oval(100, 162, 15, 15, '#f0cd75')}${oval(95, 156, 4.5, 3.5, '#fdf0bd')}${line('M87 163h26', 3, '#a87b25')}${oval(100, 169, 3.2, 3.2, '#7a5718')}${line('M100 171v5', 3, '#7a5718')}</g>`;
+  const COLLAR = shape('M66 133q34 16 68 0l-2 11q-32 14 -64 0z', '@collar');
+  const BELL = `<g class="bell">${oval(100, 162, 15, 15, '@bell')}${oval(95, 156, 4.5, 3.5, '@shine')}${line('M87 163h26', 3, '#a87b25')}${oval(100, 169, 3.2, 3.2, '#7a5718')}${line('M100 171v5', 3, '#7a5718')}</g>`;
 
-  const SHADE = '#ecdcc2';
+  const SHADE = '@shade';
   const move = (dx, dy, inner) => `<g transform="translate(${dx} ${dy})">${inner}</g>`;
 
   // ちょこんと座る。足の裏が見える
@@ -53,10 +54,10 @@
     + shape('M42 62L42 12Q70 16 92 34z', PATCH)
     + oval(100, 80, 67, 56, BODY)
     + shape('M33 74C34 44 58 24 88 25C90 52 66 74 33 74z', PATCH)
-    + oval(101, 84, 7.5, 9.5, INK) + oval(104, 80.5, 2.8, 3.2, '#fff') + oval(148, 84, 6.2, 9.5, INK) + oval(150, 80.5, 2.4, 3.2, '#fff')
+    + oval(101, 84, 7.5, 9.5, INK) + oval(104, 80.5, 2.8, 3.2, '@glint') + oval(148, 84, 6.2, 9.5, INK) + oval(150, 80.5, 2.4, 3.2, '@glint')
     + oval(84, 102, 10, 6.5, '#f6b3a9') + oval(157, 101, 6, 6, '#f6b3a9')
     + shape('M123 94h10l-4.500 6z', '#e08a86') + line('M120 102q4 7 8.500 0q4 7 8 0', 3.5) + line('M62 96l-17 -1M63 106l-16 5M166 94l13 -4M166 103l13 2', 3, '#d9c3a3')
-    + shape('M68 133q36 16 68 -2l0 11q-34 18 -67 2z', '#e0787c')
+    + shape('M68 133q36 16 68 -2l0 11q-34 18 -67 2z', '@collar')
     + line('M92 156L78 180', 18, BODY) + move(22, 0, BELL);
 
   // 座った後ろ姿。模様は正面と左右が逆になる
@@ -67,11 +68,11 @@
   const back = () => rear
     + shape('M36 80L40 26Q64 36 84 50z', BODY) + shape('M164 80L160 26Q136 36 116 50z', PATCH)
     + oval(100, 94, 68, 56, BODY) + shape('M166 80C160 54 138 39 108 38C108 62 130 82 166 88z', PATCH)
-    + line('M31 104l-15 3M169 104l15 3', 3, '#d9c3a3') + shape('M66 146q34 14 68 0l-2 10q-32 13 -64 0z', '#e0787c')
+    + line('M31 104l-15 3M169 104l15 3', 3, '#d9c3a3') + shape('M66 146q34 14 68 0l-2 10q-32 13 -64 0z', '@collar')
     + rearTail;
 
   // 向こうを向いて座ったまま、ふり返ってこちらを見る
-  const peek = (mood) => rear + rearTail + shape('M64 144q36 16 72 -2l-2 11q-34 15 -68 1z', '#e0787c')
+  const peek = (mood) => rear + rearTail + shape('M64 144q36 16 72 -2l-2 11q-34 15 -68 1z', '@collar')
     + `<g transform="translate(48 26) scale(.8)">${BELL}</g>`
     + `<g transform="rotate(8 100 100) translate(4 12)">${HEAD}${FACE[mood]}</g>`;
 
@@ -104,21 +105,90 @@
     sit, side, back, sleep, peek, loaf, wave, coin,
   };
 
-  // 中身は固定の図形だけ。利用者の入力は入れない
-  function korin(mood, size, pose = 'stand') {
+  // ---- 着せかえ(名前と色)。この端末にだけ覚える ----
+  const LOOK_KEY = 'korin.look', PARTS = ['body', 'patch', 'collar', 'bell'];
+  const PRESETS = [
+    { label: 'いつもの', body: '#fbeeda', patch: '#eeb985', collar: '#e0787c', bell: '#f0cd75' },
+    { label: 'くろねこ', body: '#35303a', patch: '#35303a', collar: '#e0787c', bell: '#f0cd75' },
+    { label: 'しろねこ', body: '#ffffff', patch: '#ffffff', collar: '#6e94d9', bell: '#f0cd75' },
+    { label: 'はいいろ', body: '#c9ced6', patch: '#8f98a6', collar: '#83a560', bell: '#f0cd75' },
+    { label: 'ちゃとら', body: '#f3b56f', patch: '#d98a45', collar: '#05a6a4', bell: '#f0cd75' },
+    { label: 'はちわれ', body: '#ffffff', patch: '#4a4550', collar: '#c275a4', bell: '#f0cd75' },
+  ];
+  const DEFAULT = { name: 'こりん', ...Object.fromEntries(PARTS.map((k) => [k, PRESETS[0][k]])) };
+  // 色は #rrggbb の形だけを通す(絵の中に、ほかの文字が入らないように)
+  function cleanLook(v) {
+    const src = v && typeof v === 'object' ? v : {};
+    const name = typeof src.name === 'string' ? [...src.name.replace(/\s+/g, ' ').trim()].slice(0, 10).join('') : '';
+    return { name: name || DEFAULT.name, ...Object.fromEntries(PARTS.map((k) => [k, /^#[0-9a-f]{6}$/i.test(src[k]) ? src[k].toLowerCase() : DEFAULT[k]])) };
+  }
+  let look = DEFAULT;
+  try { look = cleanLook(JSON.parse(localStorage.getItem(LOOK_KEY))); } catch { /* 読めないときは、いつもの姿 */ }
+  const getLook = () => ({ ...look });
+  // 保存できたら true。できなくても、開いている間は新しい姿にする
+  function setLook(v) {
+    look = cleanLook(v);
+    try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); return true; } catch { return false; }
+  }
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const mix = (hex, to, k) => '#' + rgb(hex).map((v, i) => Math.round(v + (rgb(to)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+  const isDark = (hex) => { const [r, g, b] = rgb(hex); return r * 0.299 + g * 0.587 + b * 0.114 < 115; };
+  function paint(markup, c) {
+    const dark = isDark(c.body);
+    // 暗い毛色では目と口を明るくし、手足のかげも見えるようにする
+    const colors = { ...c, ink: dark ? '#fff3df' : '#43343a', glint: dark ? '#43343a' : '#ffffff', shine: mix(c.bell, '#ffffff', 0.55),
+      shade: c.body === DEFAULT.body ? '#ecdcc2' : dark ? mix(c.body, '#ffffff', 0.16) : mix(c.body, '#5a4632', 0.13) };
+    return markup.replace(/@(ink|glint|shine|shade|body|patch|collar|bell)/g, (_, k) => colors[k]);
+  }
+
+  // 中身は固定の図形と、cleanLook を通した色だけ。名前などの入力は入れない
+  function korin(mood, size, pose = 'stand', as = look) {
     const box = document.createElement('span');
-    box.className = `korin ${mood} ${pose}`;
+    box.className = `korin ${mood} ${pose}${isDark(as.body) || isDark(as.patch) ? ' dark-fur' : ''}`;
     box.setAttribute('aria-hidden', 'true');
     box.style.width = size + 'px';
-    box.innerHTML = `<svg viewBox="0 0 ${pose === 'sleep' ? '236 154' : '200 234'}">${POSES[pose](mood)}</svg>`;
+    box.innerHTML = `<svg viewBox="0 0 ${pose === 'sleep' ? '236 154' : '200 234'}">${paint(POSES[pose](mood), as)}</svg>`;
     return box;
   }
 
-  // 鈴の音。この端末での設定だけを覚える(最初はオフ)
+  // 鈴の音と鳴き声。この端末での設定だけを覚える(最初はオフ)。値: 0=なし / 1=鈴 / meow=鳴き声 / both=両方
   const KEY = 'korin.sound';
   let ctx = null;
-  const soundOn = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
-  const setSound = (on) => { try { localStorage.setItem(KEY, on ? '1' : '0'); return true; } catch { return false; } };
+  const SOUNDS = ['0', '1', 'meow', 'both'];
+  const getSound = () => { try { const v = localStorage.getItem(KEY); return SOUNDS.includes(v) ? v : '0'; } catch { return '0'; } };
+  const setSound = (v) => { try { localStorage.setItem(KEY, SOUNDS.includes(v) ? v : '0'); return true; } catch { return false; } };
+  // のどの音(のこぎり波)を、口の開き方をまねた2つのフィルターに通して「にゃーぉ」にする
+  function meowOn(c, t) {
+    const len = 0.62, k = 0.94 + Math.random() * 0.14; // 毎回すこしだけ声の高さを変える
+    const glide = (param, points) => { param.setValueAtTime(points[0][1], t); for (const [at, v] of points.slice(1)) param.linearRampToValueAtTime(v, t + at); };
+    const voice = c.createOscillator(), wobble = c.createOscillator(), depth = c.createGain(), out = c.createGain();
+    voice.type = 'sawtooth';
+    glide(voice.frequency, [[0, 480 * k], [0.14, 720 * k], [0.32, 690 * k], [len, 430 * k]]);
+    wobble.frequency.value = 7; depth.gain.value = 12; wobble.connect(depth).connect(voice.frequency);
+    for (const [points, level] of [[[[0, 420], [0.18, 1150], [0.36, 950], [len, 520]], 1], [[[0, 2500], [0.16, 2100], [0.36, 1500], [len, 950]], 0.6]]) {
+      const f = c.createBiquadFilter(), g = c.createGain();
+      f.type = 'bandpass'; f.Q.value = 5; g.gain.value = level;
+      glide(f.frequency, points);
+      voice.connect(f).connect(g).connect(out);
+    }
+    glide(out.gain, [[0, 0], [0.06, 0.2], [0.16, 0.58], [0.36, 0.48], [len, 0]]);
+    out.connect(c.destination);
+    for (const o of [voice, wobble]) { o.start(t); o.stop(t + len + 0.05); }
+  }
+  function meow(delay = 0) {
+    try {
+      ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+      ctx.resume();
+      meowOn(ctx, ctx.currentTime + 0.02 + delay);
+    } catch { /* 音が出せない環境では動きだけにする */ }
+  }
+  const meows = () => ['meow', 'both'].includes(getSound());
+  // 記録したときの音
+  function play() {
+    const v = getSound();
+    if (v === '1' || v === 'both') chime();
+    if (meows()) meow(v === 'both' ? 0.45 : 0);
+  }
   function chime() {
     try {
       ctx ||= new (window.AudioContext || window.webkitAudioContext)();
@@ -138,5 +208,5 @@
     } catch { /* 音が出せない環境では動きだけにする */ }
   }
 
-  window.KKorin = { korin, soundOn, setSound, chime };
+  window.KKorin = { korin, getLook, setLook, cleanLook, PRESETS, PARTS, DEFAULT, getSound, setSound, play, meow, meows, meowOn };
 })();

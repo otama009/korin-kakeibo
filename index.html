@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>家計簿</title>
-<meta name="claude:search" content="文章や音声、レシートや口座の入出金履歴の写真で金額と内容を入れると、収入と支出をカテゴリに自動で振り分けて記録する家計簿アプリ。日ごとの収支が分かる1か月カレンダー、カテゴリ別の円グラフ、日ごとの棒グラフ、週と月の振り返り、予算、無駄な出費の見直しができる。鈴をつけた二頭身のねこ「こりん」が案内する、あたたかいダーク配色の画面。支出管理、household budget、expense tracker。">
+<meta name="claude:search" content="文章や音声、レシートや口座の入出金履歴の写真で金額と内容を入れると、収入と支出をカテゴリに自動で振り分けて記録する家計簿アプリ。日ごとの収支が分かる1か月カレンダー、カテゴリ別の円グラフ、日ごとの棒グラフ、週と月の振り返り、予算、無駄な出費の見直しができる。鈴をつけた二頭身のねこ「こりん」(名前と色は変えられる)が案内する、あたたかいダーク配色の画面。支出管理、household budget、expense tracker。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160'><path d='M36 66L40 12Q64 22 84 36zM164 66L160 12Q136 22 116 36z' fill='%23eeb985'/><ellipse cx='100' cy='88' rx='72' ry='60' fill='%23fbeeda'/><circle cx='72' cy='90' r='10' fill='%2343343a'/><circle cx='128' cy='90' r='10' fill='%2343343a'/></svg>">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -14,7 +14,7 @@
 </head>
 <body>
 <header class="top">
-  <h1>こりんの家計簿<small id="trial" hidden> お試し版</small></h1>
+  <h1><span id="cat-title">こりん</span>の家計簿<small id="trial" hidden> お試し版</small></h1>
   <button type="button" class="ghost" id="open-settings">予算とデータ</button>
 </header>
 
@@ -154,7 +154,9 @@
     <label>1か月の予算(円)<input name="budget" type="number" min="0" max="1000000000" step="1" placeholder="未設定"></label>
     <div class="actions"><span class="grow"></span><button type="submit" class="primary">予算を保存</button></div>
   </form>
-  <label class="check"><input type="checkbox" id="sound"><span>記録したときに鈴の音を鳴らす(この端末のみ)</span></label>
+  <label>記録したときの音(この端末のみ)<select id="sound"><option value="0">鳴らさない</option><option value="1">鈴の音</option><option value="meow">鳴き声</option><option value="both">鈴の音と鳴き声</option></select></label>
+  <p class="note">鳴き声を選ぶと、あいさつのねこを押したときにも鳴きます。</p>
+  <div class="actions"><button type="button" id="look-open">ねこの名前と見た目を変える</button></div>
   <div class="actions"><button type="button" id="arrange-open">画面の配置を変える</button></div>
   <p class="note">入力画面の欄を長押しして、そのまま動かすこともできます。</p>
   <hr>
@@ -167,6 +169,25 @@
   </div>
   <p id="settings-msg" class="msg" role="status"></p>
   <div class="actions"><span class="grow"></span><button type="button" data-close class="ghost">閉じる</button></div>
+</dialog>
+
+<dialog id="look" aria-labelledby="look-h">
+  <form id="look-form" method="dialog">
+    <h2 id="look-h" tabindex="-1">ねこの着せかえ</h2>
+    <div id="look-view" class="look-view" aria-hidden="true"></div>
+    <label>名前<input id="look-name" name="name" type="text" maxlength="10" autocomplete="off" placeholder="こりん"></label>
+    <p class="note" id="look-presets-h">毛色をえらぶ</p>
+    <div id="look-presets" class="look-presets" role="group" aria-labelledby="look-presets-h"></div>
+    <div class="look-colors">
+      <label>からだ<input id="look-body" name="body" type="color"></label>
+      <label>もよう<input id="look-patch" name="patch" type="color"></label>
+      <label>首輪<input id="look-collar" name="collar" type="color"></label>
+      <label>鈴<input id="look-bell" name="bell" type="color"></label>
+    </div>
+    <p class="note">この端末だけの設定です。ほかの端末やほかの人の画面は変わりません。</p>
+    <button type="button" id="look-reset" class="ghost">名前と色を最初に戻す</button>
+    <div class="actions look-foot"><button type="button" data-close class="ghost">やめる</button><span class="grow"></span><button type="submit" class="primary">これにする</button></div>
+  </form>
 </dialog>
 
 <dialog id="check" aria-labelledby="check-h">

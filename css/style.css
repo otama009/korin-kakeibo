@@ -239,3 +239,18 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .check-list li.off > :not([type=checkbox]) { opacity: .55; }
 .check-foot { position: sticky; bottom: 0; margin: 0; padding: 12px 0; background: var(--surface); border-top: 1px solid var(--line); }
 #trial { display: block; line-height: 1.2; font-size: 14px; color: var(--accent); }
+/* ねこの着せかえ */
+.dark-fur svg { filter: drop-shadow(0 0 1px #e6d9d0) drop-shadow(0 0 1px #e6d9d0); }
+#greet.can-meow .korin { cursor: pointer; }
+#greet.hop .korin { animation: hop .45s ease-out; }
+#look { max-height: 90dvh; padding-bottom: 0; }
+#look-reset { padding-inline: 0; }
+.look-foot { position: sticky; bottom: 0; margin: 0; padding: 12px 0; background: var(--surface); border-top: 1px solid var(--line); }
+#look h2:focus { outline: none; }
+.look-view { display: flex; justify-content: center; align-items: flex-end; gap: 14px; padding: 12px; margin-bottom: 14px; border-radius: 18px; background: var(--page); }
+.look-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; }
+.look-presets button { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; font-size: 14px; border-radius: 16px; }
+.look-presets [aria-pressed=true] { border-color: var(--accent); background: var(--accent-wash); font-weight: 700; }
+.look-colors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.look-colors input { width: 100%; height: 44px; padding: 4px; cursor: pointer; }
+h1 { min-width: 0; overflow-wrap: anywhere; }
