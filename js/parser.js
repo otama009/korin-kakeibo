@@ -186,7 +186,7 @@
     return items;
   }
 
-  const api = { parse, categorize, parseNumber, normalize, toISO, fromISO, addDays };
+  const api = { parse, categorize, isConvenience, parseNumber, normalize, toISO, fromISO, addDays };
   if (typeof module !== 'undefined') module.exports = api;
   root.KParser = api;
 })(typeof window !== 'undefined' ? window : globalThis);

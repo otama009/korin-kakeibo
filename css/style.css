@@ -98,8 +98,9 @@ textarea { resize: vertical; line-height: 1.5; }
 #entry-text { flex: 1; min-height: 48px; font-size: 17px; padding-inline: 14px; }
 #entry-form button { min-height: 48px; }
 .mic { display: inline-flex; align-items: center; gap: 6px; }
+.mic svg { flex: none; }
 .mic[aria-pressed=true] { background: var(--bad-mark); border-color: var(--bad-mark); color: var(--on-fill); }
-.msg { margin: 8px 0 0; color: var(--ink2); font-size: 14px; }
+.msg { margin: 8px 0 0; color: var(--ink2); font-size: 14px; white-space: pre-line; }
 .msg:empty { display: none; }
 .msg.error { color: var(--bad); }
 .sync { margin-block: 0 8px; color: var(--ink2); font-size: 14px; text-align: right; }
@@ -207,6 +208,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
   #sheet { padding-inline: 16px; }
   #entry-text { flex-basis: 100%; }
   #entry-form button { order: 1; flex: 1; justify-content: center; }
+  #entry-form #record { flex-basis: 100%; }
   .period { justify-content: center; }
   .donut { grid-template-columns: minmax(0, 1fr); }
   .hero { font-size: 40px; } .totals { gap: 16px 32px; }

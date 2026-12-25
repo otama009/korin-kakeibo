@@ -5,6 +5,7 @@
   const { korin, soundOn, setSound, chime } = KKorin;
   const { summarize, calendar, compareMonth, monthChoices, yen, sum } = KStats;
   const { letter } = KLetter;
+  const receipt = KReceipt;
   const $ = (id) => document.getElementById(id);
   const today = () => toISO(new Date());
 
@@ -116,16 +117,20 @@
     const note = $('entry-note').value.trim();
     const items = parse(text, { learned: data.learned, note });
     if (!items.length) { message('金額が見つかりませんでした。「ランチ 850円」のように入力してください。', true); return false; }
-    const added = items.map((i) => ({ id: newId(), waste: false, note, ...i }));
+    record(items.map((i) => ({ note, ...i })));
+    return true;
+  }
+  // tail: 記録した件数のあとに続ける案内
+  function record(items, tail = 'カテゴリが違うときはここで直せます。') {
+    const added = items.map((i) => ({ id: newId(), waste: false, note: '', ...i }));
     data.entries.push(...added);
     justAdded = added.map((e) => e.id);
     const part = (name, list) => (list.length ? [`${name}${list.length}件 ${yen(sum(list))}`] : []);
-    if (save()) message(`${[...part('支出', added.filter((e) => !isIncome(e))), ...part('収入', added.filter(isIncome))].join('、')}を記録しました。${added.some((e) => e.waste) ? 'コンビニの出費には「無駄かも」の印をつけました。' : ''}カテゴリが違うときはここで直せます。`);
+    if (save()) message(`${[...part('支出', added.filter((e) => !isIncome(e))), ...part('収入', added.filter(isIncome))].join('、')}を記録しました。${added.some((e) => e.waste) ? 'コンビニの出費には「無駄かも」の印をつけました。' : ''}${tail && '\n'}${tail}`);
     $('entry-note').value = '';
     cheer(added);
     if (!store.cloud) navigator.storage?.persist?.().catch(() => {}); // 端末の空きが減っても記録が消されにくくなるよう頼む
     render();
-    return true;
   }
 
   // ---- 画面の配置 ----
@@ -208,7 +213,8 @@
     $('just-added').replaceChildren(...items.map((e) => el('li', { class: 'row' }, dot(e.category),
       el('span', { class: 'grow' }, `${e.memo || '(内容なし)'} `, el('span', { class: 'sub' }, e.date === today() ? '今日' : dayName(e.date)), noteOf(e)),
       signed(e), categorySelect(e),
-      el('span', { class: 'btns' }, el('button', { type: 'button', onclick: () => { remove([e.id]); message('記録を取り消しました。'); } }, '取り消す')))));
+      el('span', { class: 'btns' }, el('button', { type: 'button', onclick: () => openEdit(e) }, '直す'), ' ', el('button', { type: 'button', onclick: () => { remove([e.id]); message('記録を取り消しました。'); } }, '取り消す')))));
+    if (items.length > 1) $('just-added').append(el('li', {}, el('button', { type: 'button', onclick: () => { remove(items.map((e) => e.id)); message(`${items.length}件の記録を取り消しました。`); } }, `この${items.length}件をまとめて取り消す`)));
   }
 
   function renderPeriod(s) {
@@ -623,6 +629,84 @@
       });
     });
   }
+
+  // ---- 写真 ----
+  const PHOTO_ERR = {
+    image_rejected: 'この画像は開けませんでした。写真かスクリーンショット(JPEG・PNG)を選んでください。',
+    engine: '読み取りの準備ができませんでした。通信状況を確認して、もう一度お試しください。',
+    rate_limited: 'Claudeの利用上限に達したか、混み合っています。時間をおいてお試しください。',
+    invalid_json: '写真の内容をうまく読み取れませんでした。件数が多いときは、何枚かに分けてお試しください。',
+    session_expired: 'Claudeにログインし直してから、もう一度お試しください。',
+  };
+  const PHOTO_OFF = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed', 'images_unavailable'];
+  function showPhoto(on) {
+    $('pick').hidden = !on;
+    $('shoot').hidden = !on || !matchMedia('(pointer: coarse)').matches; // PCでは「撮る」もファイル選択になるので出さない
+  }
+  const MAX_PHOTOS = 20;
+  // atOnce: 同時に読む枚数
+  function setupPhoto(read, atOnce) {
+    async function take(ev) {
+      const files = [...ev.target.files]; ev.target.value = ''; // 同じ写真をもう一度選べるように空にする
+      if (!files.length) return;
+      if (!ready) { message('記録を読み込んでいます。少し待ってからもう一度お試しください。', true); return; }
+      if (files.length > MAX_PHOTOS) { message(`一度に読み取れるのは${MAX_PHOTOS}枚までです。分けて選んでください。`, true); return; }
+      $('shoot').disabled = $('pick').disabled = true;
+      const pages = files.map(() => []);
+      let next = 0, done = 0, failed = 0, error = null, stop = false;
+      const progress = (p) => message(`写真を読み取っています…${files.length > 1 ? `(${files.length}枚中${done}枚 完了)` : ''}${p ? ` ${Math.round(p * 100)}%` : ''}${store.cloud || p || done ? '' : '初めてのときは準備に少し時間がかかります。'}`);
+      progress();
+      await Promise.all(Array.from({ length: atOnce }, async () => {
+        while (next < files.length && !stop) {
+          const i = next++;
+          try { pages[i] = await read(files[i], progress); } catch (e) {
+            failed++; error = e;
+            // 1枚だけの問題でなければ、残りも読めないのでやめる
+            if (PHOTO_OFF.includes(e?.code) || ['engine', 'rate_limited', 'session_expired'].includes(e?.code)) { stop = true; failed += files.length - next; next = files.length; }
+          }
+          done++; if (!stop) progress();
+        }
+      }));
+      $('shoot').disabled = $('pick').disabled = false;
+      if (PHOTO_OFF.includes(error?.code)) showPhoto(false);
+      const why = !error ? '' : PHOTO_OFF.includes(error.code) ? '写真の読み取りにClaudeを使えませんでした。文字で入力してください。使うときは、ページを開き直して許可してください。'
+        : PHOTO_ERR[error.code] || '写真を読み取れませんでした。もう一度お試しください。';
+      if (failed === files.length) message(why, true);
+      else usePhotos(pages, failed ? `${failed}枚は読み取れませんでした。${why}` : '');
+    }
+    for (const id of ['shoot', 'pick']) {
+      $(id).addEventListener('click', () => $(`${id}-file`).click());
+      $(`${id}-file`).addEventListener('change', take);
+    }
+    showPhoto(true);
+  }
+  function usePhotos(pages, trouble) {
+    const all = pages.flat(), skipped = all.filter((r) => r.skip), unsure = all.filter((r) => !r.skip && !r.sure);
+    const note = $('entry-note').value.trim();
+    const { fresh, known } = receipt.dropKnown(pages.map((page) => page.filter((r) => !r.skip && r.sure).map((r) => receipt.toEntry(r, { learned: data.learned, note }))), data.entries);
+    const tail = [];
+    if (fresh.some((e) => !e.date)) tail.push('日付が読み取れなかったものは、今日の日付にしました。');
+    if (known) tail.push(`${known}件は、同じ日・同じ金額の記録がもうあるので入れませんでした。`);
+    if (skipped.length) {
+      const names = [...new Set(skipped.map((r) => r.memo || '内容なし'))];
+      tail.push(`二重になりやすい${skipped.length}件(${names.slice(0, 3).join('、')}${names.length > 3 ? 'など' : ''})は入れていません。`);
+    }
+    if (unsure.length) {
+      // 金額に自信がないものは記録せず、確かめてもらう
+      const text = unsure.map(receipt.toText).join('、');
+      if ($('entry-text').value.trim()) tail.push(`金額をはっきり読み取れなかったもの:「${text}」。文字で入力してください。`);
+      else { $('entry-text').value = text; tail.push('金額をはっきり読み取れなかったものを入力欄に入れました。確かめて、合っていれば「記録する」を押してください。'); }
+    }
+    if (trouble) tail.push(trouble);
+    if (fresh.length) record(fresh.map((e) => ({ ...e, date: e.date || today() })), [...tail, '金額が合っているか確かめて、違うときは「直す」を押してください。'].join('\n'));
+    else message(tail.join('\n') || '金額を読み取れませんでした。全体が明るくまっすぐ写るように撮り直すか、文字で入力してください。', true);
+  }
+  if (!store.cloud) setupPhoto((file, progress) => receipt.readOnDevice(file, today(), progress), 1);
+  else (async () => {
+    const sample = await window.claude?.use('sample').catch(() => null);
+    const limits = await sample?.limits().catch(() => null);
+    if (limits?.images) setupPhoto((file) => receipt.readWithClaude(sample, file, today()), 2);
+  })();
 
   // ---- 期間 ----
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; offset = 0; cmpMonth = null; render(); }));
