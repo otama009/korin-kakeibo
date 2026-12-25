@@ -14,7 +14,7 @@
 </head>
 <body>
 <header class="top">
-  <h1>こりんの家計簿</h1>
+  <h1>こりんの家計簿<small id="trial" hidden> お試し版</small></h1>
   <button type="button" class="ghost" id="open-settings">予算とデータ</button>
 </header>
 
@@ -167,6 +167,15 @@
   </div>
   <p id="settings-msg" class="msg" role="status"></p>
   <div class="actions"><span class="grow"></span><button type="button" data-close class="ghost">閉じる</button></div>
+</dialog>
+
+<dialog id="check" aria-labelledby="check-h">
+  <form id="check-form" method="dialog">
+    <h2 id="check-h" tabindex="-1"></h2>
+    <p class="note" id="check-note"></p>
+    <ul id="check-list" class="check-list"></ul>
+    <div class="actions check-foot"><button type="button" data-close class="ghost">やめる</button><span class="grow"></span><button type="submit" id="check-ok" class="primary"></button></div>
+  </form>
 </dialog>
 
 <dialog id="ask" aria-labelledby="ask-text">

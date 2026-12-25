@@ -680,7 +680,10 @@
     }
     showPhoto(true);
   }
-  function usePhotos(pages, trouble) {
+  function usePhotos(allPages, trouble) {
+    const lists = allPages.map((page) => page.filter((r) => r.list)), pages = allPages.map((page) => page.filter((r) => !r.list));
+    if (lists.flat().length && !pages.flat().length) { checkList(lists, trouble); return; }
+    if (lists.flat().length) checkList(lists, '');
     const all = pages.flat(), skipped = all.filter((r) => r.skip), unsure = all.filter((r) => !r.skip && !r.sure);
     const note = $('entry-note').value.trim();
     const { fresh, known } = receipt.dropKnown(pages.map((page) => page.filter((r) => !r.skip && r.sure).map((r) => receipt.toEntry(r, { learned: data.learned, note }))), data.entries);
@@ -700,6 +703,42 @@
     if (trouble) tail.push(trouble);
     if (fresh.length) record(fresh.map((e) => ({ ...e, date: e.date || today() })), [...tail, '金額が合っているか確かめて、違うときは「直す」を押してください。'].join('\n'));
     else message(tail.join('\n') || '金額を読み取れませんでした。全体が明るくまっすぐ写るように撮り直すか、文字で入力してください。', true);
+  }
+  // 端末の中で読んだ明細は読み違いがあるので、記録する前に一覧で確かめてもらう
+  function checkList(pages, trouble) {
+    const asEntry = (r) => ({ ...receipt.toEntry(r, { learned: data.learned }), raw: r });
+    const { fresh, known } = receipt.dropKnown(pages.map((page) => page.map(asEntry)), data.entries);
+    const skipNote = known ? `${known}件は、写真どうしの重なりか、もう記録があるものなので外しました。` : '';
+    if (!fresh.length) { message([skipNote, trouble].filter(Boolean).join('\n')); return; }
+    const rows = fresh.map(({ raw }) => {
+      const on = el('input', { type: 'checkbox', 'aria-label': `${raw.memo || '内容なし'}を記録する` }); on.checked = !raw.twice;
+      const memo = el('input', { type: 'text', maxlength: 100, class: 'memo', 'aria-label': '内容', placeholder: '内容' }); memo.value = raw.memo;
+      const date = el('input', { type: 'date', required: '', class: 'date', 'aria-label': '日付' }); date.value = raw.date || today();
+      const amount = el('input', { type: 'number', min: 1, max: 1e9, step: 1, required: '', class: 'num', 'aria-label': '金額(円)' }); amount.value = raw.amount;
+      const kind = el('select', { class: 'kind', 'aria-label': '出金か入金か' }, new Option('出金', 'other'), new Option('入金', 'extra')); kind.value = raw.category;
+      const why = [raw.check && 'はっきり読めていません。金額・日付・入出金を確かめてください。', raw.twice && '買い物の記録と二重になりやすいので外しています。'].filter(Boolean).join('');
+      const li = el('li', {}, on, memo, date, kind, amount, why ? el('span', { class: 'why' }, why) : null);
+      return { on, memo, date, amount, kind, li };
+    });
+    const refresh = () => {
+      const n = rows.filter((r) => r.on.checked).length;
+      // 外した行の入力欄は、空でも記録のじゃまをしないようにする
+      rows.forEach((r) => { r.li.classList.toggle('off', !r.on.checked); r.date.required = r.amount.required = r.on.checked; });
+      $('check-ok').textContent = `${n}件を記録する`; $('check-ok').disabled = !n;
+    };
+    rows.forEach((r) => r.on.addEventListener('change', refresh));
+    $('check-h').textContent = `${rows.length}件読み取りました`;
+    $('check-note').textContent = `元の明細と見比べて、違うところを直してください。${skipNote}`;
+    $('check-list').replaceChildren(...rows.map((r) => r.li));
+    refresh();
+    $('check-form').onsubmit = (ev) => {
+      ev.preventDefault();
+      const items = rows.filter((r) => r.on.checked).map((r) => receipt.toEntry({ memo: r.memo.value.trim(), amount: Number(r.amount.value), date: r.date.value, category: r.kind.value }, { learned: data.learned }));
+      $('check').close();
+      if (items.length) record(items, trouble || undefined);
+    };
+    message(trouble);
+    $('check').showModal(); $('check').scrollTop = 0; $('check-h').focus();
   }
   if (!store.cloud) setupPhoto((file, progress) => receipt.readOnDevice(file, today(), progress), 1);
   else (async () => {
@@ -728,6 +767,7 @@
     hot?.snapshot(() => ({ text: $('entry-text').value, note: $('entry-note').value }));
     hot?.ready?.((d) => { if (d?.text && !$('entry-text').value) $('entry-text').value = d.text; if (d?.note && !$('entry-note').value) $('entry-note').value = d.note; });
   }
+  $('trial').hidden = store.cloud || !KStore.isTrial(location);
   showTab(tabFromHash());
   store.start();
   renderWelcome(); // 記録が空だと読み込み後に描き直されないので、ここで出す

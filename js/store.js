@@ -29,7 +29,7 @@
   }
 
   function localStore({ onData, onStatus }) {
-    const KEY = 'kakeibo.v1';
+    const KEY = isTrial(location) ? 'kakeibo.meisai.v1' : 'kakeibo.v1';
     function load() {
       const raw = localStorage.getItem(KEY);
       if (!raw) return sanitize({});
@@ -133,11 +133,13 @@
 
   // 知らない場所では端末に保存しない。claude.ai で接続に失敗したとき、黙って別の場所に記録してしまうのを防ぐ
   const isLocal = ({ protocol, hostname }) => protocol === 'file:' || hostname === 'localhost' || hostname.endsWith('.github.io');
+  // お試し版(…/meisai/)は同じサイトに置くので、いつもの記録と混ざらないように保存場所を分ける
+  const isTrial = ({ pathname }) => /\/meisai\//.test(pathname || '');
   function createStore(handlers) {
     return root.claude?.use || !isLocal(location) ? cloudStore({ ...handlers, claude: root.claude }) : localStore(handlers);
   }
 
-  const api = { sanitize, newId, createStore, cloudStore, isLocal };
+  const api = { sanitize, newId, createStore, cloudStore, isLocal, isTrial };
   if (isNode) module.exports = api;
   root.KStore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -225,3 +225,17 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .welcome { max-width: 928px; margin: 0 auto 16px; padding: 14px 20px; border-radius: 20px; background: var(--accent-wash); font-size: 15px; }
 .welcome p { margin: 0; } .welcome p + p { margin-top: 8px; }
 @media (max-width: 960px) { .welcome { margin-inline: 16px; } }
+/* 明細の写真を記録する前の確認 */
+#check { width: min(560px, calc(100vw - 24px)); max-height: 88dvh; padding: 20px 16px 0; }
+#check h2:focus { outline: none; }
+.check-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.check-list li { display: grid; grid-template-columns: 32px minmax(0, 1fr) 92px; gap: 6px 8px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.check-list input[type=checkbox] { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+.check-list li > :is(input:not([type=checkbox]), select) { width: 100%; min-height: 44px; }
+.check-list .memo, .check-list .why { grid-column: 2 / -1; }
+.check-list .date { grid-column: 2; } .check-list .num { grid-column: 2 / -1; }
+.check-list .kind { grid-column: 3; }
+.check-list .why { font-size: 14px; color: var(--warn-mark); }
+.check-list li.off > :not([type=checkbox]) { opacity: .55; }
+.check-foot { position: sticky; bottom: 0; margin: 0; padding: 12px 0; background: var(--surface); border-top: 1px solid var(--line); }
+#trial { display: block; line-height: 1.2; font-size: 14px; color: var(--accent); }
