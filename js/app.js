@@ -518,22 +518,23 @@
   const tabFromHash = () => (location.hash === '#calendar' ? 'calendar' : 'record');
   addEventListener('hashchange', () => { if (tabFromHash() !== tab) showTab(tabFromHash()); });
 
-  // 入力画面を横にスワイプするとカレンダーへ。画面の端から始まる動きは、ブラウザの「戻る」に譲る
+  // 横にスワイプすると、もう一方のタブへ。画面の端から始まる動きは、ブラウザの「戻る」に譲る
   let swipe = null;
-  const recordView = $('view-record');
-  recordView.addEventListener('touchstart', (ev) => {
-    const t = ev.touches[0], edge = 24;
-    swipe = ev.touches.length === 1 && !arrange.isActive() && !ev.target.closest('input, textarea, select')
-      && t.clientX > edge && t.clientX < innerWidth - edge ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
-  }, { passive: true });
-  recordView.addEventListener('touchcancel', () => { swipe = null; });
-  recordView.addEventListener('touchend', (ev) => {
-    const from = swipe; swipe = null;
-    if (!from || arrange.isActive() || Date.now() - from.at > 700) return;
-    const t = ev.changedTouches[0], dx = Math.abs(t.clientX - from.x), dy = Math.abs(t.clientY - from.y);
-    if (dx < 60 || dx < dy * 2) return;
-    location.hash = 'calendar'; showTab('calendar'); scrollTo(0, 0);
-  });
+  for (const [view, hash, next] of [[$('view-record'), 'calendar', 'calendar'], [$('view-calendar'), 'input', 'record']]) {
+    view.addEventListener('touchstart', (ev) => {
+      const t = ev.touches[0], edge = 24;
+      swipe = ev.touches.length === 1 && !arrange.isActive() && !ev.target.closest('input, textarea, select')
+        && t.clientX > edge && t.clientX < innerWidth - edge ? { x: t.clientX, y: t.clientY, at: ev.timeStamp } : null;
+    }, { passive: true });
+    view.addEventListener('touchcancel', () => { swipe = null; });
+    view.addEventListener('touchend', (ev) => {
+      const from = swipe; swipe = null;
+      if (!from || arrange.isActive() || ev.timeStamp - from.at > 700) return;
+      const t = ev.changedTouches[0], dx = Math.abs(t.clientX - from.x), dy = Math.abs(t.clientY - from.y);
+      if (dx < 60 || dx < dy * 2) return;
+      location.hash = hash; showTab(next); scrollTo(0, 0);
+    });
+  }
 
   // ---- 編集 ----
   const ef = $('edit-form');
