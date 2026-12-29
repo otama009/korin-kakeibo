@@ -42,6 +42,8 @@ dialog label.check { display: flex; align-items: center; gap: 10px; min-height: 
 .letter { margin-top: 16px; }
 .letter h2:focus { outline: none; }
 .letter h3 { font-size: 15px; font-weight: 800; margin: 0 0 12px; color: var(--accent); }
+.point-open { justify-self: stretch; min-width: 0; margin: -6px -10px; padding: 6px 10px; border: 0; border-radius: 14px; background: none; text-align: left; white-space: normal; }
+.point-open > span { display: block; } .point-open .more { font-size: 14px; font-weight: 700; }
 .letter-wait { margin: 0; } .letter-wait + button { margin-top: 12px; }
 .letter-parts { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin-top: 18px; }
 .cal-nav { justify-content: center; margin-bottom: 12px; }

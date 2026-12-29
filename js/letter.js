@@ -30,7 +30,7 @@
       const inDays = days.filter(g.has).length, outDays = days.length - inDays;
       const items = waste.filter((e) => g.has(e.date)), rest = waste.length - items.length;
       const rate = inDays ? items.length / inDays : 0, other = outDays ? rest / outDays : 0;
-      return { name: g.name, tip: g.tip, count: items.length, amount: sum(items), lift: other ? rate / other : Infinity, days: recordedDays(items) };
+      return { name: g.name, tip: g.tip, has: g.has, count: items.length, amount: sum(items), lift: other ? rate / other : Infinity, days: recordedDays(items) };
     }).filter((g) => g.count >= MIN_WASTE && g.days >= 2 && g.lift >= 1.5).sort((a, b) => b.lift - a.lift || b.count - a.count).slice(0, 2);
   }
 
@@ -45,7 +45,10 @@
     const waste = s.current.filter((e) => e.waste);
     const canCompare = enough && recordedDays(s.previous) >= MIN_DAYS;
     const facts = [], when = [], todo = [];
-    const add = (list, kind, title, body) => list.push({ kind, title, body });
+    // open: 押すと開く一覧の題名と、そこに出す記録の条件
+    const add = (list, kind, title, body, open) => list.push({ kind, title, body, ...(open && { open }) });
+    const isWaste = (e) => e.waste && !isIncome(e);
+    const wasteList = (part, has) => ({ title: `無駄だったかも${part && `・${part}`}`, pick: (e) => isWaste(e) && has(e) });
 
     // どんな月だった?
     if (s.income && s.total) {
@@ -71,9 +74,9 @@
     for (const e of waste) groups.set(nameOf(e), [...(groups.get(nameOf(e)) || []), e]);
     const repeat = [...groups].map(([name, items]) => ({ name, count: items.length, amount: sum(items) }))
       .filter((g) => g.count >= 2).sort((a, b) => b.amount - a.amount)[0];
-    if (waste.length) add(when, 'warn', `「無駄かも」は${waste.length}件で${yen(s.wasteTotal)}`, `支出全体の${percent(s.wasteTotal, s.total)}%です。`);
-    for (const h of found) add(when, 'warn', `${h.name}に多めでした`, `${waste.length}件のうち${h.count}件、${yen(h.amount)}がこのときの支出です。`);
-    if (repeat) add(when, 'warn', `くり返していたのは「${repeat.name}」`, `${repeat.count}回で合計${yen(repeat.amount)}です。`);
+    if (waste.length) add(when, 'warn', `「無駄かも」は${waste.length}件で${yen(s.wasteTotal)}`, `支出全体の${percent(s.wasteTotal, s.total)}%です。`, wasteList('', () => true));
+    for (const h of found) add(when, 'warn', `${h.name}に多めでした`, `${waste.length}件のうち${h.count}件、${yen(h.amount)}がこのときの支出です。`, wasteList(h.name, (e) => h.has(e.date)));
+    if (repeat) add(when, 'warn', `くり返していたのは「${repeat.name}」`, `${repeat.count}回で合計${yen(repeat.amount)}です。`, wasteList(repeat.name, (e) => nameOf(e) === repeat.name));
     if (!waste.length) add(when, 'info', '「無駄かも」の印はありませんでした', '印をつけておくと、どんなときに使いすぎやすいかがわかります。');
     else if (!found.length) add(when, 'info', '曜日や時期のかたよりは見つかりませんでした', enough && waste.length >= MIN_WASTE ? '特定の日に集中してはいませんでした。' : '記録がまだ少ないので、はっきりしたことは言えません。');
 

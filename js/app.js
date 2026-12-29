@@ -306,7 +306,9 @@
   }
 
   const MARK = { warn: '!', bad: '!', good: '✓', info: 'i' };
-  const point = (i, mark = MARK[i.kind]) => el('li', {}, el('span', { class: `badge ${i.kind}`, 'aria-hidden': 'true' }, mark), el('div', {}, el('b', {}, i.title), el('span', { class: 'sub' }, i.body)));
+  const point = (i, mark = MARK[i.kind]) => el('li', {}, el('span', { class: `badge ${i.kind}`, 'aria-hidden': 'true' }, mark),
+    i.open ? el('button', { type: 'button', class: 'point-open', 'aria-haspopup': 'dialog', onclick: () => openSheet(i.open.title, i.open.pick, calOffset) }, el('b', {}, i.title), el('span', { class: 'sub' }, i.body), el('span', { class: 'more' }, '一覧を見る ›'))
+      : el('div', {}, el('b', {}, i.title), el('span', { class: 'sub' }, i.body)));
 
   function renderInsights(s) {
     const advice = adviceTalk(s);
@@ -419,16 +421,18 @@
       el('span', { class: 'sub' }, [!pick && byId[e.category].name, dateText && dateText(e.date), !hideWaste && e.waste && !isIncome(e) && '無駄かも'].filter(Boolean).join('・')), noteOf(e), pick ? pick(e) : null),
     signed(e), el('button', { type: 'button', class: 'ghost', 'aria-label': `${e.memo || '記録'}を編集`, onclick: () => openEdit(e) }, '編集'))));
 
-  function openSheet(title, pick) { sheet = { title, pick }; hideTip(); renderSheet(); $('sheet').showModal(); $('sheet').scrollTop = 0; }
+  // month: おたよりから開くときの月(0 = 今月、-1 = 先月)。なければ、入力画面で表示中の期間
+  function openSheet(title, pick, month) { sheet = { title, pick, month }; hideTip(); renderSheet(); $('sheet').showModal(); $('sheet').scrollTop = 0; }
   function renderSheet() {
-    const s = summarize(data.entries, mode, offset, today(), data.budget);
+    const fromLetter = sheet.month !== undefined;
+    const s = fromLetter ? summarize(data.entries, 'month', sheet.month, today(), data.budget) : summarize(data.entries, mode, offset, today(), data.budget);
     const items = s.all.filter(sheet.pick).reverse();
     $('sheet-h').textContent = sheet.title;
-    const waste = sheet.title === '無駄だったかも';
+    const waste = sheet.title.startsWith('無駄だったかも'), whole = sheet.title === '無駄だったかも';
     $('sheet-body').replaceChildren(
-      ...(waste ? [items.length ? talkBox('worry', '気づけたのがえらいにゃ。次はどうするかにゃ?', 76, 'peek') : talkBox('happy', '無駄だったかも、はゼロにゃ!えらいにゃ〜', 84, 'stand')] : []),
-      el('p', { class: 'sheet-sum' }, el('b', {}, yen(sum(items))), el('span', { class: 'sub' }, `${$('period-label').textContent}・${items.length}件`)),
-      items.length ? itemList(items, dayName, waste) : waste ? '' : el('p', { class: 'empty' }, 'この期間の記録はありません。'));
+      ...(waste && (items.length || whole) ? [items.length ? talkBox('worry', '気づけたのがえらいにゃ。次はどうするかにゃ?', 76, 'peek') : talkBox('happy', '無駄だったかも、はゼロにゃ!えらいにゃ〜', 84, 'stand')] : []),
+      el('p', { class: 'sheet-sum' }, el('b', {}, yen(sum(items))), el('span', { class: 'sub' }, `${$(fromLetter ? 'cal-label' : 'period-label').textContent}・${items.length}件`)),
+      items.length ? itemList(items, dayName, waste) : whole ? '' : el('p', { class: 'empty' }, 'この期間の記録はありません。'));
   }
 
   // ---- 検索 ----
