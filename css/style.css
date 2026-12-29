@@ -267,7 +267,7 @@ h1 { min-width: 0; overflow-wrap: anywhere; }
 .search-form .wide { grid-column: 1 / -1; }
 .search-form button { min-height: 44px; }
 #edit-h:focus { outline: none; }
-@media (max-width: 720px) { #edit-dialog { padding: 20px 16px; } #edit-form .actions { flex-wrap: wrap; gap: 6px; } #edit-form .actions button { min-height: 44px; padding-inline: 10px; } }
+@media (max-width: 720px) { #edit-dialog { padding: 20px 16px; } #edit-form .actions { flex-wrap: wrap; gap: 6px 2px; } #edit-form .actions button { min-height: 44px; padding-inline: 9px; } #edit-form .primary { margin-left: auto; } }
 #search-msg { margin: 0 0 12px; }
 #search-list .cat { display: block; max-width: 100%; min-height: 44px; margin-top: 4px; font-size: 14px; }
 .search-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
