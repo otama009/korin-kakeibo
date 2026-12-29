@@ -413,9 +413,10 @@
 
   // ---- 記録の一覧(カレンダーの詳細と、合計やカテゴリをタップしたときの画面で共用) ----
   const noteOf = (e) => (e.note ? el('span', { class: 'note-text' }, e.note) : null);
-  const itemList = (items, dateText, hideWaste) => el('ul', { class: 'day-items' }, ...items.map((e) => el('li', {}, icon(e.category),
+  // pick: カテゴリ名の代わりに、その場で変えられる選択欄を出す
+  const itemList = (items, dateText, hideWaste, pick) => el('ul', { class: 'day-items' }, ...items.map((e) => el('li', {}, icon(e.category),
     el('div', { class: 'grow' }, el('div', {}, e.memo || '(内容なし)'),
-      el('span', { class: 'sub' }, [byId[e.category].name, dateText && dateText(e.date), !hideWaste && e.waste && !isIncome(e) && '無駄かも'].filter(Boolean).join('・')), noteOf(e)),
+      el('span', { class: 'sub' }, [!pick && byId[e.category].name, dateText && dateText(e.date), !hideWaste && e.waste && !isIncome(e) && '無駄かも'].filter(Boolean).join('・')), noteOf(e), pick ? pick(e) : null),
     signed(e), el('button', { type: 'button', class: 'ghost', 'aria-label': `${e.memo || '記録'}を編集`, onclick: () => openEdit(e) }, '編集'))));
 
   function openSheet(title, pick) { sheet = { title, pick }; hideTip(); renderSheet(); $('sheet').showModal(); $('sheet').scrollTop = 0; }
@@ -453,10 +454,16 @@
     $('search-sum').replaceChildren(el('p', { class: 'sheet-sum' }, ...total('支出', out), ...total('収入', got, 'down'), el('span', { class: 'sub' }, `${items.length}件`)));
     const dateText = (iso) => (iso.slice(0, 4) === today().slice(0, 4) ? '' : `${iso.slice(0, 4)}年`) + dayName(iso);
     const rest = items.length - searchMax;
-    $('search-list').replaceChildren(items.length ? itemList(items.slice(0, searchMax), dateText) : talkBox('normal', '見つからなかったにゃ。条件を変えてみてにゃ', 84, 'peek'),
+    $('search-list').replaceChildren(items.length ? itemList(items.slice(0, searchMax), dateText, false, searchCategory) : talkBox('normal', '見つからなかったにゃ。条件を変えてみてにゃ', 84, 'peek'),
       rest > 0 ? el('button', { type: 'button', class: 'add-day', onclick: () => { searchMax += PAGE; renderSearch(); } }, `続きを見る(あと${rest}件)`) : '');
   }
-  const searchAgain = () => { searchMax = PAGE; renderSearch(); };
+  function searchCategory(e) {
+    const s = categorySelect(e);
+    // 変えた結果、今の条件から外れて一覧から消えることがあるので、何をしたかを伝える
+    s.addEventListener('change', () => { $('search-msg').textContent = `「${e.memo || '内容なし'}」を${byId[s.value].name}に変えました。${e.memo ? '次からも同じカテゴリに振り分けます。' : ''}`; });
+    return s;
+  }
+  const searchAgain = () => { searchMax = PAGE; $('search-msg').textContent = ''; renderSearch(); };
   $('search-form').addEventListener('input', searchAgain);
   $('search-form').addEventListener('reset', () => setTimeout(searchAgain)); // 欄が空に戻ったあとで描き直す
   $('search-form').addEventListener('submit', (ev) => { ev.preventDefault(); sf.text.blur(); }); // スマホのキーボードを閉じて結果を見せる
@@ -575,7 +582,7 @@
   function openEdit(e) {
     editing = e.id;
     for (const k of ['memo', 'note', 'amount', 'date', 'category']) ef.elements[k].value = e[k];
-    $('edit-dialog').showModal();
+    $('edit-dialog').showModal(); $('edit-h').focus(); // 内容の欄を選ぶと、スマホのキーボードでカテゴリが隠れる
   }
   ef.addEventListener('submit', (ev) => {
     ev.preventDefault(); $('edit-dialog').close();
