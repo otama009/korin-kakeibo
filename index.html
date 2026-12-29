@@ -15,7 +15,10 @@
 <body>
 <header class="top">
   <h1><span id="cat-title">こりん</span>の家計簿<small id="trial" hidden> お試し版</small></h1>
-  <button type="button" class="ghost" id="open-settings">予算とデータ</button>
+  <div class="top-btns">
+    <button type="button" class="ghost" id="open-search" aria-label="記録を検索" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0zM15.500 15.500 20.500 20.500"/></svg></button>
+    <button type="button" class="ghost" id="open-settings">予算とデータ</button>
+  </div>
 </header>
 
 <nav class="tabs" aria-label="画面の切り替え">
@@ -130,6 +133,28 @@
 <dialog id="sheet" aria-labelledby="sheet-h">
   <div class="sheet-head"><h2 id="sheet-h"></h2><button type="button" data-close class="ghost">閉じる</button></div>
   <div id="sheet-body"></div>
+</dialog>
+
+<dialog id="search" aria-labelledby="search-h">
+  <div class="sheet-head"><h2 id="search-h">記録を検索</h2><button type="button" data-close class="ghost">閉じる</button></div>
+  <form id="search-form" class="search-form">
+    <label class="wide">言葉<input name="text" type="search" maxlength="100" autocomplete="off" enterkeyhint="search" placeholder="例: ランチ、スーパー"></label>
+    <label>カテゴリ<select name="category"></select></label>
+    <label>期間<select name="range">
+      <option value="">すべての期間</option><option value="month">今月</option><option value="last-month">先月</option>
+      <option value="year">今年</option><option value="last-year">去年</option><option value="custom">日付で指定</option>
+    </select></label>
+    <div id="search-dates" class="search-dates wide" hidden>
+      <label>いつから<input name="from" type="date"></label>
+      <label>いつまで<input name="to" type="date"></label>
+    </div>
+    <label>並び順<select name="sort">
+      <option value="new">新しい順</option><option value="old">古い順</option><option value="high">金額の高い順</option><option value="low">金額の低い順</option>
+    </select></label>
+    <button type="reset" class="ghost">条件を消す</button>
+  </form>
+  <div id="search-sum" role="status"></div>
+  <div id="search-list"></div>
 </dialog>
 
 <dialog id="edit-dialog" aria-labelledby="edit-h">

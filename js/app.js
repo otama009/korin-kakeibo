@@ -3,7 +3,7 @@
   const { parse, normalize, toISO, fromISO } = KParser;
   const { sanitize, newId, createStore } = KStore;
   const { korin, getLook, setLook, cleanLook, getSound, setSound, getVoice, setVoice, play, meow, meows } = KKorin;
-  const { summarize, calendar, compareMonth, monthChoices, yen, sum } = KStats;
+  const { search, getPeriod, summarize, calendar, compareMonth, monthChoices, yen, sum } = KStats;
   const { letter } = KLetter;
   const receipt = KReceipt;
   const $ = (id) => document.getElementById(id);
@@ -155,6 +155,7 @@
     hideTip();
     renderWelcome();
     if ($('sheet').open) renderSheet();
+    if ($('search').open) renderSearch();
     if (tab === 'calendar') { renderCalendar(); return; }
     if (arrange.isActive()) return; // 並べ替え中は描き直さない(終わったときにまとめて描く)
     arrange.apply(data.layout.length ? data.layout : DEFAULT_LAYOUT);
@@ -412,9 +413,9 @@
 
   // ---- 記録の一覧(カレンダーの詳細と、合計やカテゴリをタップしたときの画面で共用) ----
   const noteOf = (e) => (e.note ? el('span', { class: 'note-text' }, e.note) : null);
-  const itemList = (items, withDate, hideWaste) => el('ul', { class: 'day-items' }, ...items.map((e) => el('li', {}, icon(e.category),
+  const itemList = (items, dateText, hideWaste) => el('ul', { class: 'day-items' }, ...items.map((e) => el('li', {}, icon(e.category),
     el('div', { class: 'grow' }, el('div', {}, e.memo || '(内容なし)'),
-      el('span', { class: 'sub' }, [byId[e.category].name, withDate && dayName(e.date), !hideWaste && e.waste && !isIncome(e) && '無駄かも'].filter(Boolean).join('・')), noteOf(e)),
+      el('span', { class: 'sub' }, [byId[e.category].name, dateText && dateText(e.date), !hideWaste && e.waste && !isIncome(e) && '無駄かも'].filter(Boolean).join('・')), noteOf(e)),
     signed(e), el('button', { type: 'button', class: 'ghost', 'aria-label': `${e.memo || '記録'}を編集`, onclick: () => openEdit(e) }, '編集'))));
 
   function openSheet(title, pick) { sheet = { title, pick }; hideTip(); renderSheet(); $('sheet').showModal(); $('sheet').scrollTop = 0; }
@@ -426,8 +427,40 @@
     $('sheet-body').replaceChildren(
       ...(waste ? [items.length ? talkBox('worry', '気づけたのがえらいにゃ。次はどうするかにゃ?', 76, 'peek') : talkBox('happy', '無駄だったかも、はゼロにゃ!えらいにゃ〜', 84, 'stand')] : []),
       el('p', { class: 'sheet-sum' }, el('b', {}, yen(sum(items))), el('span', { class: 'sub' }, `${$('period-label').textContent}・${items.length}件`)),
-      items.length ? itemList(items, true, waste) : waste ? '' : el('p', { class: 'empty' }, 'この期間の記録はありません。'));
+      items.length ? itemList(items, dayName, waste) : waste ? '' : el('p', { class: 'empty' }, 'この期間の記録はありません。'));
   }
+
+  // ---- 検索 ----
+  const sf = $('search-form').elements, PAGE = 100;
+  let searchMax = PAGE; // 記録が多くても重くならないよう、少しずつ出す
+  sf.category.append(new Option('すべて', ''), new Option('支出すべて', 'out'), new Option('収入すべて', 'in'), ...categoryOptions());
+  function searchRange() {
+    const now = today(), y = Number(now.slice(0, 4)), year = (n) => ({ start: `${n}-01-01`, end: `${n}-12-31` });
+    return { month: () => getPeriod('month', 0, now), 'last-month': () => getPeriod('month', -1, now), year: () => year(y), 'last-year': () => year(y - 1),
+      custom: () => ({ start: sf.from.value, end: sf.to.value }) }[sf.range.value]?.() || { start: '', end: '' };
+  }
+  function renderSearch() {
+    $('search-dates').hidden = sf.range.value !== 'custom';
+    const { start, end } = searchRange(), text = sf.text.value.trim(), category = sf.category.value;
+    if (!text && !category && !start && !end) {
+      $('search-sum').replaceChildren();
+      $('search-list').replaceChildren(talkBox('normal', '言葉やカテゴリ、期間をえらぶと、記録をさがすにゃ', 84, 'side'));
+      return;
+    }
+    const items = search(data.entries, { text, category, from: start, to: end, sort: sf.sort.value });
+    const out = items.filter((e) => !isIncome(e)), got = items.filter(isIncome);
+    const total = (label, list, cls) => (list.length ? [el('span', {}, el('span', { class: 'sub' }, label + ' '), el('b', { class: cls }, yen(sum(list))))] : []);
+    $('search-sum').replaceChildren(el('p', { class: 'sheet-sum' }, ...total('支出', out), ...total('収入', got, 'down'), el('span', { class: 'sub' }, `${items.length}件`)));
+    const dateText = (iso) => (iso.slice(0, 4) === today().slice(0, 4) ? '' : `${iso.slice(0, 4)}年`) + dayName(iso);
+    const rest = items.length - searchMax;
+    $('search-list').replaceChildren(items.length ? itemList(items.slice(0, searchMax), dateText) : talkBox('normal', '見つからなかったにゃ。条件を変えてみてにゃ', 84, 'peek'),
+      rest > 0 ? el('button', { type: 'button', class: 'add-day', onclick: () => { searchMax += PAGE; renderSearch(); } }, `続きを見る(あと${rest}件)`) : '');
+  }
+  const searchAgain = () => { searchMax = PAGE; renderSearch(); };
+  $('search-form').addEventListener('input', searchAgain);
+  $('search-form').addEventListener('reset', () => setTimeout(searchAgain)); // 欄が空に戻ったあとで描き直す
+  $('search-form').addEventListener('submit', (ev) => { ev.preventDefault(); sf.text.blur(); }); // スマホのキーボードを閉じて結果を見せる
+  $('open-search').addEventListener('click', () => { hideTip(); searchAgain(); $('search').showModal(); $('search').scrollTop = 0; sf.text.focus(); });
 
   // ---- カレンダー ----
   const WEEK = '月火水木金土日';
@@ -481,7 +514,7 @@
       kids.push(el('div', { class: 'cal-sum' },
         ...[['収入', d.income, 'down'], ['支出', d.expense, '']].filter((x) => x[1]).map(([l, v, cls]) => el('div', {}, el('span', { class: 'sub' }, l), el('b', { class: cls }, yen(v))))));
       const order = [...d.items].sort((a, b) => isIncome(b) - isIncome(a));
-      kids.push(itemList(order, false));
+      kids.push(itemList(order));
     } else {
       const [text, pose] = d.date === today() ? ['今日の記録はまだにゃ。なにか買ったかにゃ?', 'peek']
         : d.date > today() ? ['まだ先の日にゃ。予定の出費も書いておけるにゃ', 'loaf'] : ['この日の記録はないにゃ…むにゃ', 'sleep'];

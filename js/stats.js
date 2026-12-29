@@ -139,7 +139,26 @@
     return out;
   }
 
-  const api = { summarize, compareMonth, monthChoices, calendar, getPeriod, byCategory, yen, sum };
+  // ひらがなとカタカナ、全角と半角、大文字と小文字を区別しない
+  const fold = (s) => normalize(s).replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  // 記録の検索。言葉は空白で区切ると、すべてを含むものだけになる。from と to はその日を含み、空なら制限なし
+  // category: カテゴリの id、または 'out'(支出すべて)・'in'(収入すべて)
+  function search(entries, { text = '', category = '', from = '', to = '', sort = 'new' } = {}) {
+    if (from && to && from > to) [from, to] = [to, from];
+    const words = fold(text).split(/\s+/).filter(Boolean);
+    const found = entries.filter((e) => {
+      if ((from && e.date < from) || (to && e.date > to)) return false;
+      if (category === 'out' ? isIncome(e) : category === 'in' ? !isIncome(e) : category && e.category !== category) return false;
+      // カテゴリ名は全体が一致したときだけ。「カフェ」で外食がすべて出てしまわないようにする
+      const body = fold(`${e.memo}\n${e.note || ''}`), name = fold(byId[e.category].name);
+      return words.every((w) => body.includes(w) || name === w);
+    });
+    const newer = (a, b) => (a.date + a.id < b.date + b.id ? 1 : -1);
+    const order = { new: newer, old: (a, b) => newer(b, a), high: (a, b) => b.amount - a.amount || newer(a, b), low: (a, b) => a.amount - b.amount || newer(a, b) };
+    return found.sort(order[sort] || newer);
+  }
+
+  const api = { search, summarize, compareMonth, monthChoices, calendar, getPeriod, byCategory, yen, sum };
   if (isNode) module.exports = api;
   root.KStats = api;
 })(typeof window !== 'undefined' ? window : globalThis);
